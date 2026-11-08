@@ -125,6 +125,14 @@
       "timeout": 90
     },
     {
+      "name": "terminals",
+      "suite": "unit",
+      "command": ["{nvim}", "--headless", "-u", "NONE", "-i", "NONE", "--noplugin", "-l", "tests/terminals.lua"],
+      "files": ["tests/terminals.lua"],
+      "requires": ["exe:sh", "exe:sleep"],
+      "timeout": 90
+    },
+    {
       "name": "terminal_osc",
       "suite": "unit",
       "command": [

@@ -1,7 +1,6 @@
 local M = {}
 local core = require('task_tools.core')
 local config = require('task_tools.config')
-local terminals = {}
 
 local function report(value, err)
   if err then
@@ -15,7 +14,7 @@ function M.setup(opts)
   opts = vim.deepcopy(opts or {})
   config.setup(opts)
   core.setup()
-  for _, name in ipairs({ 'watch', 'ui', 'terminal_window', 'terminal_osc' }) do
+  for _, name in ipairs({ 'watch', 'ui', 'terminal', 'terminal_window', 'terminal_osc' }) do
     local module = package.loaded['task_tools.' .. name]
     if module then
       module.setup()
@@ -29,6 +28,7 @@ function M.dispose()
     'workflows',
     'watch',
     'ui',
+    'terminal',
     'terminal_window',
     'terminal_osc',
   }) do
@@ -38,7 +38,6 @@ function M.dispose()
     end
   end
   core.dispose()
-  terminals = {}
   config.setup()
 end
 
@@ -227,39 +226,7 @@ function M.send(id, data)
 end
 
 function M.terminal(opts)
-  opts = opts or {}
-  local cwd = vim.fs.normalize(vim.fn.fnamemodify(opts.cwd or vim.fn.getcwd(), ':p'))
-  local key = opts.key or cwd
-  local task = core.get(terminals[key])
-  if not terminals[key] then
-    task = nil
-  end
-  if task and core.active(task) and task.buf and vim.api.nvim_buf_is_valid(task.buf) then
-    local wins = vim.fn.win_findbuf(task.buf)
-    if #wins > 0 then
-      for _, win in ipairs(wins) do
-        if #vim.api.nvim_list_wins() > 1 then
-          vim.api.nvim_win_close(win, false)
-        else
-          vim.api.nvim_win_call(win, function()
-            vim.cmd('enew')
-          end)
-        end
-      end
-      return task.id
-    end
-    M.show(task.id, { focus = true, window = opts.window })
-    return task.id
-  end
-  local command = opts.cmd or config.values.shell or { vim.o.shell }
-  local id = M.run(
-    { name = opts.name or 'Terminal', cmd = command, cwd = cwd, env = opts.env, mode = 'terminal' },
-    { open = true, focus = true, window = opts.window }
-  )
-  if id then
-    terminals[key] = id
-  end
-  return id
+  return report(require('task_tools.terminal').toggle(opts))
 end
 
 function M.status()

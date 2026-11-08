@@ -1,11 +1,11 @@
 # task-tools.nvim
 
-Builds, watch tasks and interactive terminals in one execution engine.
+Builds, watch tasks and independent interactive terminals.
 
 ## Features
 
 - Run concurrent jobs with bounded output and separate environments.
-- Keep interactive terminals alive while their windows are hidden.
+- Keep independent interactive shells alive while their windows are hidden.
 - Optionally forward terminal OSC 133 command start/end to the host (Neovim 0.12+).
 - Discover project tasks and explicitly save or restore task definitions.
 

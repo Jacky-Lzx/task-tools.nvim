@@ -1,6 +1,10 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.cmd('runtime plugin/task-tools.lua')
 local api = require('task_tools')
+local terminal = require('task_tools.terminal')
+local function terminal_text(buf)
+  return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n')
+end
 local root = assert(vim.env.TASK_TOOLS_TEST_DIR)
 local checks = 0
 local function check(value, message)
@@ -91,7 +95,7 @@ local function setup()
             end)
             local layout = vim.fn.winlayout()
             local term = api.terminal(terminal_options)
-            local terminal_win = vim.fn.win_findbuf(api.get(term).buf)[1]
+            local terminal_win = vim.fn.win_findbuf(term)[1]
             check(
               (vim.api.nvim_win_get_config(terminal_win).relative == 'editor') == (position == 'float'),
               'configured terminal layout'
@@ -99,50 +103,51 @@ local function setup()
             if position == 'float' then
               check(vim.deep_equal(layout, vim.fn.winlayout()), 'float preserves source splits')
             end
-            local job = api.get(term).job
+            local job = terminal.get(term).job
             stage('terminal_ready', function()
               return screen():find('READY>') and vim.api.nvim_get_mode().mode == 't'
             end, function()
               stage('terminal_input', function()
-                return table.concat(api.output(term)):find('ANSWER:hello from PTY')
-                  and screen():find('ANSWER:hello from PTY')
+                return terminal_text(term):find('ANSWER:hello from PTY') and screen():find('ANSWER:hello from PTY')
               end, function()
                 check(screen():find('ANSWER:hello from PTY'), 'typed terminal input rendered')
                 stage('terminal_normal', function()
                   return vim.api.nvim_get_mode().mode:sub(1, 1) == 'n'
                 end, function()
                   stage('hide', function()
-                    return #vim.fn.win_findbuf(api.get(term).buf) == 0
+                    return #vim.fn.win_findbuf(term) == 0
                   end, function()
-                    check(active(term), 'hidden terminal keeps process alive')
+                    check(terminal.get(term).running, 'hidden terminal keeps process alive')
                     stage('reopen', function()
-                      return #vim.fn.win_findbuf(api.get(term).buf) > 0 and vim.api.nvim_get_mode().mode == 't'
+                      return #vim.fn.win_findbuf(term) > 0 and vim.api.nvim_get_mode().mode == 't'
                     end, function()
                       check(
-                        api.get(term).job == job and screen():find('ANSWER:hello from PTY'),
+                        terminal.get(term).job == job and screen():find('ANSWER:hello from PTY'),
                         'toggle reuses PTY and scrollback'
                       )
                       stage('direct_hide', function()
-                        return #vim.fn.win_findbuf(api.get(term).buf) == 0
-                          and vim.api.nvim_get_mode().mode:sub(1, 1) == 'n'
+                        return #vim.fn.win_findbuf(term) == 0 and vim.api.nvim_get_mode().mode:sub(1, 1) == 'n'
                       end, function()
-                        check(active(term), 'terminal-mode toggle preserves process and returns to normal mode')
+                        check(
+                          terminal.get(term).running,
+                          'terminal-mode toggle preserves process and returns to normal mode'
+                        )
                         stage('direct_reopen', function()
-                          return #vim.fn.win_findbuf(api.get(term).buf) > 0 and vim.api.nvim_get_mode().mode == 't'
+                          return #vim.fn.win_findbuf(term) > 0 and vim.api.nvim_get_mode().mode == 't'
                         end, function()
                           stage('resize', function()
                             return vim.o.columns == 72
                           end, function()
                             local rows, cols = vim.api.nvim_win_get_height(0), vim.api.nvim_win_get_width(0)
                             stage('size_input', function()
-                              return table.concat(api.output(term), '\n'):find(rows .. ' ' .. cols)
+                              return terminal_text(term):find(rows .. ' ' .. cols)
                             end, function()
                               check(true, 'PTY receives resize')
                               stage('finish', function()
-                                return not active(term) and screen():find('DONE')
+                                return not terminal.get(term).running and screen():find('DONE')
                               end, function()
                                 check(
-                                  api.get(term).status == 'success' and screen():find('DONE'),
+                                  terminal.get(term).exit_code == 0 and screen():find('DONE'),
                                   'terminal final output'
                                 )
                                 vim.cmd('stopinsert')

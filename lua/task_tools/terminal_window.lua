@@ -48,6 +48,10 @@ function M.open(buf, opts, title)
     win = vim.api.nvim_get_current_win()
     vim.api.nvim_win_set_buf(win, buf)
   end
+  vim.wo[win].number, vim.wo[win].relativenumber = false, false
+  vim.wo[win].signcolumn, vim.wo[win].foldcolumn = 'no', '0'
+  vim.wo[win].statuscolumn, vim.wo[win].winbar = '', ''
+  vim.wo[win].colorcolumn, vim.wo[win].list, vim.wo[win].wrap = '', false, false
   windows[win] = { settings = settings, title = title, buf = buf }
   return win
 end

@@ -33,7 +33,7 @@ selection-tools when it owns `vim.ui.select`.
 | `:TaskRun [name]` | Select a discovered task, or run an exact name. `!` focuses its output. |
 | `:TaskShell [command]` | Run a shell command; omitted command opens a prompt. |
 | `:TaskShell! [command]` | Run the command in a focused interactive PTY. |
-| `:TaskTerminal` | Toggle a persistent interactive shell for the current directory. |
+| `:TaskTerminal` | Toggle an independent interactive shell for the current directory. |
 | `:TaskOpen`, `:TaskClose`, `:TaskToggle` | Show/hide the task list. |
 | `:TaskOutput [id]` | Show a task's output and focus it. |
 | `:TaskStop [id]` | Disable its watcher and stop the process. |
@@ -53,6 +53,25 @@ Output buffers use `q` to hide and `gq` to export quickfix. In pipe output,
 `Enter` jumps to a file location. In terminals, `Ctrl-]` enters Terminal-Normal
 mode; the native `Ctrl-\ Ctrl-N` also works. Then `q` hides the window. Hiding
 keeps the process alive; wiping a terminal buffer stops its process and watcher.
+
+`:TaskTerminal` shells have their own lifecycle. They do not appear in task
+lists, task counts, progress notifications, quickfix or saved task definitions.
+`TaskStop`, `TaskOutput` and other task actions continue to target the latest
+actual task. Explicit `mode = 'terminal'` tasks and `TaskShell!` remain PTY tasks.
+
+```lua
+local terminal = require('task_tools.terminal')
+local buf = require('task_tools').terminal({ key = 'shell' })
+terminal.send(buf, 'echo hello\n')
+terminal.hide(buf) -- the shell keeps running
+terminal.show(buf, { window = { position = 'float' } })
+local shell = terminal.get(buf) -- buf, job, key, name, cmd, cwd, running, exit_code
+terminal.stop(buf)
+```
+
+`terminal()` and `terminal.toggle()` return a terminal buffer number rather than
+a task ID. Read output from the native buffer. `terminal.list()` lists retained
+terminal buffers; `dispose()` stops shells and preserves their output buffers.
 
 Example mappings (add them yourself when ready to integrate):
 

@@ -1,5 +1,6 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 local api = require('task_tools')
+local terminal = require('task_tools.terminal')
 local root = assert(vim.env.TASK_TOOLS_OSC_TEST_DIR)
 local supported = vim.api.nvim_ui_send ~= nil
 local enabled = vim.env.TASK_TOOLS_OSC_ENABLED == '1' and supported
@@ -46,7 +47,7 @@ local ok, err = xpcall(function()
     assert(not pcall(api.setup, { forward_osc133 = true }), 'old Neovim must reject forwarding')
   end
   api.setup({ forward_osc133 = enabled })
-  local id = assert(api.terminal({
+  local buf = assert(api.terminal({
     key = 'osc-test',
     cmd = {
       'sh',
@@ -67,6 +68,7 @@ exit 9]],
   await(function()
     return screen():find('READY>') and vim.api.nvim_get_mode().mode == 't'
   end, function()
+    assert(#api.list() == 0 and api.status().running == 0, 'shell must not create a task')
     vim.fn.writefile({ 'begin' }, root .. '/stage')
     await(function()
       return screen():find('RUNNING>')
@@ -77,7 +79,7 @@ exit 9]],
       end, function()
         vim.fn.writefile({ 'abort' }, root .. '/stage')
         await(function()
-          return (editor_exit or api.get(id).exit_code == 9) and screen():find('ABORTING')
+          return (editor_exit or terminal.get(buf).exit_code == 9) and screen():find('ABORTING')
         end, function()
           vim.fn.writefile({ vim.json.encode({ enabled = enabled, supported = supported }) }, root .. '/result')
           vim.cmd('qa!')

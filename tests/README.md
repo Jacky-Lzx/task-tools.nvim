@@ -65,9 +65,14 @@ run `python3 scripts/sync-test-runner.py --check` there to detect drift, or use
 
 ## Terminal OSC checks
 
+`terminals` checks standalone shell slots, PTY reuse, process cleanup and
+separation from task lists, counts, latest-task actions and saved definitions.
+The `tui` case drives those shells in floating/split views, including keyboard
+input, hide/reopen and PTY resize.
+
 `terminal_osc` exercises forwarding ownership and cleanup using real child PTYs
 and a captured UI send function. `osc_tui` drives physical input through a real
-Neovim TUI and checks the bytes arriving at its outer PTY, with forwarding off/on
+Neovim TUI with an independent shell and checks the bytes arriving at its outer PTY, with forwarding off/on
 and with unfinished commands at process/editor exit. It retains
 `osc-*/outer-terminal.bin` in the case artifact directory. On Neovim 0.11 the UI
 case verifies unsupported-option rejection and that inner OSC remains internal;

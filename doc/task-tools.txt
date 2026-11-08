@@ -1,4 +1,4 @@
-*task-tools.txt*	Builds, watch tasks and interactive terminals in one execution engine.
+*task-tools.txt*	Builds, watch tasks and independent interactive terminals.
 
 ==============================================================================
 CONTENTS                                                          *task-tools*
@@ -48,7 +48,7 @@ COMMANDS                                                 *task-tools-commands*
 
 :TaskRun[!] [name]       Select a task or run an exact name; ! focuses output.
 :TaskShell[!] [command]  Run a shell command, or prompt. ! uses a focused PTY.
-:TaskTerminal           Toggle an interactive shell for :pwd.
+:TaskTerminal           Toggle an independent interactive shell for :pwd.
 :TaskOpen               Open the task list.
 :TaskClose              Close the task list window.
 :TaskToggle             Toggle the task list.
@@ -132,6 +132,10 @@ remains interactive. Each launch gets a distinct, increasing ID. Statuses are
 running, stopping, success, failure, stopped. Launch failures use
 exit_code=-1.
 
+mode='terminal' explicitly runs a task with a PTY (for builds/programs).
+:TaskTerminal and terminal() instead manage independent shell buffers: no task
+ID, task history/list/counts, progress events, quickfix or saved task definition.
+
 Watch responds to editor BufWritePost in the captured directory. true matches
 all saves; glob lists match relative paths or basenames. Saves debounce into a
 serialized stop/restart. External changes are not monitored. Native watch
@@ -187,9 +191,27 @@ still return a task ID and a failure record. stop/send/remove return boolean,
 err. Mutating snapshots does not affect the job. Snapshot fields: id, name,
 cmd, cwd, mode, status, exit_code, started_at/finished_at (Unix seconds), job,
 buf, watch_id, dropped. status() counts
-running/stopping/success/failure/stopped/watch. terminal slots default to cwd;
-explicit keys create independent slots. A live slot reuses its original
-command/environment; a finished slot starts a new run.
+running/stopping/success/failure/stopped/watch.
+
+terminal(opts) returns a terminal buffer number, not a task ID. Slots default
+to cwd; explicit nonempty string keys create independent slots. A live slot
+reuses its original command/environment; a finished slot starts a fresh shell. The terminal module
+provides its own controls (task get/send/stop/show do not apply):
+>
+  local terminal = require('task_tools.terminal')
+  local buf, err = terminal.toggle({key='shell', cwd='/project', cmd={'sh'}})
+  local shell = terminal.get(buf) -- copied snapshot, nil for unknown buffers
+  local shells = terminal.list()
+  terminal.send(buf, 'input\n')
+  terminal.hide(buf) -- keeps the process alive
+  terminal.show(buf, {focus=true, window={position='float'}})
+  terminal.stop(buf)
+<
+Snapshots contain buf, job, key, name, cmd, cwd, running and exit_code. Output
+and scrollback live in the native terminal buffer; no duplicate task log is
+kept. Wiping the buffer stops its process. q hides it in Terminal-Normal mode;
+<C-]> enters that mode. Terminal titles have no task ID. dispose() stops and
+forgets shells without deleting their output buffers.
 
 User TaskToolsChanged autocmd event.data contains {task=snapshot, kind=kind}.
 Kinds: start, output (throttled), stop, exit, watch, wipe, removed.
@@ -289,10 +311,11 @@ starting a process. A launch failure still has an ID and a failure record
 `stop`/`send`/`remove` return `boolean, err`; errors are also reported through
 `vim.notify`.
 
-`terminal()` toggles one shell per directory by default. An explicit `key`
-creates an independent slot. Command/environment options are used when
-creating the slot; while alive, toggling reuses the original process. A
-finished slot starts a new run.
+`terminal()` toggles one independent shell per directory and returns its buffer
+number, not a task ID. An explicit `key` creates an independent slot. While
+alive, toggling reuses the original process. Use `require('task_tools.terminal')`
+for get/list/send/stop/show/hide; task APIs and task history do not include these
+shells. A finished slot starts a fresh shell on the next toggle.
 
 Terminals (including `TaskShell!` and terminal-mode tasks) open in a centered
 floating window by default. Floats resize with the editor, clamp to fit small
@@ -349,9 +372,9 @@ registrations.
 
 Setup resolves fresh options without stopping running tasks. `dispose()` stops
 owned jobs/watch reruns, invalidates late output, releases automatic
-UI/watch/job observers and floating terminal windows, and resets setup
-options. Existing output buffers, completed history and caller subscriptions
-remain available. Disposal is repeatable; later explicit setup/run/watch/open
+UI/watch/job observers, independent shells and floating terminal windows, and
+resets setup options. Existing output buffers, completed history and caller
+subscriptions remain available. Disposal is repeatable; later explicit setup/run/watch/open
 rebuilds its needed observers. Buffer content is never force-deleted by
 disposal.
 

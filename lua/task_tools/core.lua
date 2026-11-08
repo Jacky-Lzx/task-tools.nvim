@@ -89,34 +89,9 @@ function M.normalize(spec)
     spec = { cmd = spec }
   end
   assert(type(spec) == 'table', 'task must be a command string or definition')
-  spec = vim.deepcopy(spec)
-  local cmd = spec.cmd
-  assert(
-    type(cmd) == 'string' or (type(cmd) == 'table' and vim.islist(cmd) and #cmd > 0),
-    'cmd must be a string or nonempty argv list'
-  )
-  if type(cmd) == 'table' then
-    for _, value in ipairs(cmd) do
-      assert(type(value) == 'string' and not value:find('\0', 1, true), 'argv must contain strings without NUL')
-    end
-    assert(cmd[1] ~= '', 'executable must not be empty')
-  else
-    assert(vim.trim(cmd) ~= '' and not cmd:find('\0', 1, true), 'cmd must not be empty or contain NUL')
-  end
-  spec.cwd = vim.fs.normalize(vim.fn.fnamemodify(spec.cwd or vim.fn.getcwd(), ':p'))
-  assert(vim.fn.isdirectory(spec.cwd) == 1, 'task directory does not exist: ' .. spec.cwd)
+  spec = require('task_tools.process').normalize(spec)
   spec.mode = spec.mode or 'pipe'
   assert(spec.mode == 'pipe' or spec.mode == 'terminal', 'mode must be pipe or terminal')
-  spec.name = spec.name or (type(cmd) == 'string' and cmd or table.concat(cmd, ' '))
-  assert(type(spec.name) == 'string' and spec.name ~= '', 'name must be nonempty')
-  assert(spec.env == nil or type(spec.env) == 'table', 'env must be a table')
-  spec.env = vim.tbl_extend('force', config.values.env, spec.env or {})
-  for key, value in pairs(spec.env) do
-    assert(
-      type(key) == 'string' and type(value) == 'string' and not key:find('[=%z]') and not value:find('%z'),
-      'env must contain string names and values'
-    )
-  end
   assert(spec.stdin == nil or type(spec.stdin) == 'string', 'stdin must be a string')
   if spec.watch ~= nil and spec.watch ~= false and spec.watch ~= true then
     assert(
