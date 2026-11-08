@@ -65,6 +65,31 @@ vim.keymap.set({ 'n', 't' }, '<A-i>', function()
 end)
 ```
 
+## Forward command lifecycle to the outer terminal
+
+On Neovim 0.12+, enable forwarding explicitly:
+
+```lua
+require('task_tools').setup({ forward_osc133 = true })
+```
+
+This forwards OSC 133 command-start (`C`) and command-end (`D`) from task-tools
+terminals, including hidden ones, to the outer TUI terminal. Configure the inner
+shell's shell integration to emit these sequences; the outer terminal must
+understand them. The plugin does not install shell hooks. Command parameters,
+reported exit status and BEL/ST terminators are preserved.
+
+The first command to start holds forwarding until it ends. Other terminals'
+events during that interval are ignored, without replay; later commands can
+acquire forwarding. If the owning terminal exits or is wiped, forwarding is
+disabled, the plugin is disposed, or Neovim exits, an unfinished command gets a
+closing `D` with no exit status. Hiding a window keeps the command active.
+
+Forwarding defaults to `false`. Enabling it on Neovim 0.11 is rejected without
+changing the existing setup. Prompt markers (`A/B`) and other OSC sequences stay
+internal. This exposes lifecycle events for host integrations; it does not
+reconstruct outer command history or translate floating-window screen positions.
+
 ## Project tasks
 
 `:TaskRun` discovers the nearest ancestor containing `.task-tools.json`,

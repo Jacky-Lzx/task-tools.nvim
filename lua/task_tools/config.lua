@@ -7,6 +7,7 @@ M.defaults = {
   open = true,
   focus = false,
   shell = nil, -- nil uses &shell for interactive terminals
+  forward_osc133 = false, -- Forward terminal command start/end to the host (Neovim 0.12+)
   terminal = { position = 'float', width = 0.9, height = 0.9, border = 'rounded', zindex = 50, winblend = 0 },
   env = {},
   tasks = {},
@@ -55,6 +56,8 @@ function M.setup(opts)
   assert(type(c.height) == 'number' and c.height >= 1, 'invalid height')
   assert(type(c.watch_debounce) == 'number' and c.watch_debounce >= 1, 'invalid watch_debounce')
   assert(type(c.env) == 'table', 'env must be a table')
+  assert(type(c.forward_osc133) == 'boolean', 'forward_osc133 must be a boolean')
+  assert(not c.forward_osc133 or vim.api.nvim_ui_send, 'forward_osc133 requires Neovim 0.12+')
   assert(
     c.python_env == nil or type(c.python_env) == 'table' or type(c.python_env) == 'function',
     'python_env must be a table or context callback'

@@ -15,7 +15,7 @@ function M.setup(opts)
   opts = vim.deepcopy(opts or {})
   config.setup(opts)
   core.setup()
-  for _, name in ipairs({ 'watch', 'ui', 'terminal_window' }) do
+  for _, name in ipairs({ 'watch', 'ui', 'terminal_window', 'terminal_osc' }) do
     local module = package.loaded['task_tools.' .. name]
     if module then
       module.setup()
@@ -24,7 +24,14 @@ function M.setup(opts)
 end
 -- Stop owned work without deleting output buffers or completed history.
 function M.dispose()
-  for _, name in ipairs({ 'integrations.notification_tools', 'workflows', 'watch', 'ui', 'terminal_window' }) do
+  for _, name in ipairs({
+    'integrations.notification_tools',
+    'workflows',
+    'watch',
+    'ui',
+    'terminal_window',
+    'terminal_osc',
+  }) do
     local module = package.loaded['task_tools.' .. name]
     if module then
       module.dispose()

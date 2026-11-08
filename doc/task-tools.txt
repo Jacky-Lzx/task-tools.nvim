@@ -75,6 +75,7 @@ CONFIGURATION                                               *task-tools-setup*
     open = true, focus = false, height = 12, history = 100,
     output = {max_lines = 10000, max_line_bytes = 16384, flush_ms = 40},
     watch_debounce = 150, env = {}, shell = nil, python = 'python3',
+    forward_osc133 = false,
     terminal = {position='float', width=0.9, height=0.9,
                 border='rounded', zindex=50, winblend=0},
     providers = true, tasks = {},
@@ -101,6 +102,22 @@ overrides:
   t.run(definition, {window={position='bottom', height=12}})
 <
 Overrides apply to terminal windows when opened; hide/reopen to change a view.
+
+forward_osc133=false disables forwarding by default. Set it to true on Neovim
+0.12+ to send command-start (OSC 133;C) and command-end (OSC 133;D) from owned
+terminal buffers to the TUI host via |nvim_ui_send()|. The inner shell must emit
+these sequences and the host must support them. Parameters, exit status and
+BEL/ST terminators are preserved. Prompt markers (A/B), other OSC sequences,
+pipe jobs and unrelated :terminal buffers are not forwarded.
+
+The first command-start owns forwarding until its command-end. Duplicate
+starts and other terminals' events during that interval are ignored, without
+queueing or replay. Hidden terminals keep ownership. Terminal exit/wipe,
+disabling the option, dispose(), and editor exit close any unfinished command
+with OSC 133;D without a fabricated exit status. Setup changes apply to live
+owned terminals, but enabling midway through a command waits for a new start.
+This exposes command lifecycle events; it does not reconstruct outer command
+history or map floating terminal output positions onto the host screen.
 
 TASK DEFINITIONS                                      *task-tools-definitions*
 >
@@ -227,6 +244,7 @@ LUA API                                         *task-tools-reference-lua-api*
       watch_debounce = 150,
       env = {},            -- Added to the inherited process environment
       shell = nil,         -- nil: { vim.o.shell }; otherwise an argv list/string
+      forward_osc133 = false, -- Opt-in command start/end forwarding; Neovim 0.12+
       terminal = {
         position = 'float', -- 'float', 'bottom', 'top', 'left', 'right'
         width = 0.9, height = 0.9, -- <= 1: fraction; > 1: cells

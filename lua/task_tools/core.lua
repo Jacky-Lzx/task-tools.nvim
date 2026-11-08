@@ -228,6 +228,7 @@ function M.run(spec)
     vim.bo[task.buf].swapfile = false
     opts.term = true
     vim.bo[task.buf].scrollback = math.min(config.values.output.max_lines, 100000)
+    require('task_tools.terminal_osc').attach(task.buf)
     launch = function()
       return vim.api.nvim_buf_call(task.buf, function()
         return vim.fn.jobstart(task.cmd, opts)
@@ -242,6 +243,7 @@ function M.run(spec)
       stream.push(task.output, line)
     end
     if task.buf and vim.api.nvim_buf_is_valid(task.buf) then
+      require('task_tools.terminal_osc').detach(task.buf)
       vim.bo[task.buf].buftype = 'nofile'
       vim.bo[task.buf].filetype = 'tasktoolsoutput'
     end

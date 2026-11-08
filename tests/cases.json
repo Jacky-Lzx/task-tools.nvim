@@ -125,6 +125,34 @@
       "timeout": 90
     },
     {
+      "name": "terminal_osc",
+      "suite": "unit",
+      "command": [
+        "{nvim}",
+        "--headless",
+        "-u",
+        "NONE",
+        "-i",
+        "NONE",
+        "--noplugin",
+        "-l",
+        "tests/terminal_osc.lua"
+      ],
+      "files": [
+        "tests/terminal_osc.lua"
+      ],
+      "requires": ["exe:sh", "exe:stty"],
+      "timeout": 90
+    },
+    {
+      "name": "osc_tui",
+      "suite": "ui",
+      "command": ["{python}", "tests/osc_tui.py"],
+      "files": ["tests/osc_tui.py"],
+      "requires": ["exe:sh"],
+      "timeout": 60
+    },
+    {
       "name": "terminal_windows",
       "suite": "unit",
       "command": [
@@ -175,6 +203,7 @@
     }
   ],
   "support": {
+    "tests/osc_tui.lua": "Loaded by tests/osc_tui.py; real inner/outer OSC forwarding",
     "tests/tui.lua": "Loaded by tests/tui.py",
     "tests/run.sh": "Stable shell entry point for tests/run.py"
   },

@@ -63,6 +63,16 @@ The canonical runner copies live in `plugin-tools.nvim/tests/`. Maintainers can
 run `python3 scripts/sync-test-runner.py --check` there to detect drift, or use
 `--write` to refresh sibling copies without changing their case manifests.
 
+## Terminal OSC checks
+
+`terminal_osc` exercises forwarding ownership and cleanup using real child PTYs
+and a captured UI send function. `osc_tui` drives physical input through a real
+Neovim TUI and checks the bytes arriving at its outer PTY, with forwarding off/on
+and with unfinished commands at process/editor exit. It retains
+`osc-*/outer-terminal.bin` in the case artifact directory. On Neovim 0.11 the UI
+case verifies unsupported-option rejection and that inner OSC remains internal;
+the unit case uses a UI send stub for the forwarding state machine.
+
 ## Documentation checks
 
 `python3 tests/run.py unit --filter docs` checks local Markdown links and fragments,
