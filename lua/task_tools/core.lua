@@ -16,6 +16,7 @@ function M.get(id)
     result[key] = vim.deepcopy(task[key])
   end
   result.dropped = task.output.dropped
+  result.notify_running = task.spec.notify_running
   return result
 end
 
@@ -93,6 +94,21 @@ function M.normalize(spec)
   spec.mode = spec.mode or 'pipe'
   assert(spec.mode == 'pipe' or spec.mode == 'terminal', 'mode must be pipe or terminal')
   assert(spec.stdin == nil or type(spec.stdin) == 'string', 'stdin must be a string')
+  assert(spec.notify_running == nil or type(spec.notify_running) == 'boolean', 'notify_running must be a boolean')
+  if spec.notify_running == nil then
+    local executable, subcommand
+    if type(spec.cmd) == 'table' then
+      executable, subcommand = spec.cmd[1], spec.cmd[2]
+    else
+      executable, subcommand = spec.cmd:match('^%s*(%S+)[ \t]+(%S+)')
+    end
+    executable = executable and vim.fs.basename(executable)
+    if
+      (executable == 'typst' and subcommand == 'watch') or (executable == 'gh' and subcommand == 'markdown-preview')
+    then
+      spec.notify_running = false
+    end
+  end
   if spec.watch ~= nil and spec.watch ~= false and spec.watch ~= true then
     assert(
       type(spec.watch) == 'table' and vim.islist(spec.watch) and #spec.watch > 0,

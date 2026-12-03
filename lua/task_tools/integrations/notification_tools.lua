@@ -51,6 +51,9 @@ function M.setup(opts)
     if not running and kind ~= 'exit' then
       return
     end
+    if running and task.notify_running == false then
+      return
+    end
     if opts.filter and not opts.filter(task) then
       return
     end

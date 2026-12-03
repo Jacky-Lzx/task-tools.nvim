@@ -1,6 +1,6 @@
 local M = {}
 local restored = {}
-local keys = { 'name', 'cmd', 'cwd', 'mode', 'errorformat', 'watch' }
+local keys = { 'name', 'cmd', 'cwd', 'mode', 'errorformat', 'watch', 'notify_running' }
 
 function M.definitions()
   return vim.deepcopy(restored)

@@ -141,6 +141,10 @@ all saves; glob lists match relative paths or basenames. Saves debounce into a
 serialized stop/restart. External changes are not monitored. Native watch
 commands like typst watch generally do not need the watch option.
 
+notify_running=false suppresses active progress in the notification-tools
+adapter. typst watch and gh markdown-preview default to false. Use true to show
+their running progress. The adapter still reports the task's exit result.
+
 DISCOVERY                                               *task-tools-providers*
 
 Root: nearest ancestor with .task-tools.json, Cargo.toml, package.json,
@@ -190,7 +194,7 @@ run() returns id, err. Invalid definitions return nil, err; launch failures
 still return a task ID and a failure record. stop/send/remove return boolean,
 err. Mutating snapshots does not affect the job. Snapshot fields: id, name,
 cmd, cwd, mode, status, exit_code, started_at/finished_at (Unix seconds), job,
-buf, watch_id, dropped. status() counts
+buf, watch_id, dropped, notify_running. status() counts
 running/stopping/success/failure/stopped/watch.
 
 terminal(opts) returns a terminal buffer number, not a task ID. Slots default

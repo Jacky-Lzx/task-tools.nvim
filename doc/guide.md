@@ -130,7 +130,7 @@ Add `.task-tools.json` to a project:
   "version": 1,
   "tasks": [
     { "name": "build", "cmd": ["cargo", "build"], "watch": ["*.rs", "Cargo.toml"] },
-    { "name": "server", "cmd": ["npm", "run", "dev"], "mode": "terminal" },
+    { "name": "server", "cmd": ["npm", "run", "dev"], "mode": "terminal", "notify_running": false },
     { "name": "tests", "cmd": "make test 2>&1 | tee test.log", "cwd": "." }
   ]
 }
@@ -169,7 +169,7 @@ old completed runs are pruned to `history`; active runs and live watchers are
 retained even if they exceed that limit. Jobs are stopped when Neovim exits.
 
 `:TaskSave` writes a JSON bundle atomically, keeping the newest definition for
-each unique command/name/directory/mode/watch combination. It excludes process
+each unique command/name/directory/mode/watch/notification combination. It excludes process
 state, output, environment values and stdin. `:TaskLoad` validates the whole file
 and registers its choices in `:TaskRun`, without starting anything. Environments
 come from the new editor process and current configuration. It does not install
@@ -204,6 +204,11 @@ It uses an already-loaded notification-tools.nvim provider, with one progress
 handle per task. Result summaries are bounded, failures include the exit code and
 last output line, and the default history policy retains errors. It does not
 load notification-tools or create a second job/cancellation mechanism.
+
+`typst watch` and `gh markdown-preview` skip progress notifications while
+running or stopping. Set `notify_running = false` on other long-running task
+definitions to do the same. Exit notifications still report the result.
+`notify_running = true` explicitly enables running notifications for any task.
 
 Pass `filter = function(task) return ... end`, `history = true/false/'errors'`,
 or `provider = function() return notification_api end` to customize it.

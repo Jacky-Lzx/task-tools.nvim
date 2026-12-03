@@ -12,10 +12,11 @@ local function done(id)
     return not core.active(tasks.get(id))
   end)
 end
-local function gated(name)
+local function gated(name, notify_running)
   local gate = root .. '/' .. name
   local id = assert(tasks.run({
     name = name,
+    notify_running = notify_running,
     cmd = {
       'python3',
       '-u',
@@ -32,6 +33,11 @@ end
 local skipped = false
 local ok, err = xpcall(function()
   tasks.setup({ open = false })
+  assert(core.normalize({ cmd = { 'typst', 'watch', 'main.typ' } }).notify_running == false)
+  assert(core.normalize('typst watch main.typ').notify_running == false)
+  assert(core.normalize({ cmd = { 'gh', 'markdown-preview', 'README.md' } }).notify_running == false)
+  assert(core.normalize({ cmd = { 'typst', 'compile', 'main.typ' } }).notify_running ~= false)
+  assert(core.normalize({ cmd = 'typst watch main.typ', notify_running = true }).notify_running == true)
   adapter.setup()
   local cold = assert(tasks.run({ cmd = { 'sh', '-c', 'exit 0' } }, { open = false }))
   done(cold)
@@ -79,6 +85,14 @@ local ok, err = xpcall(function()
   assert(tasks.stop(stopped))
   done(stopped)
   assert(row(stopped).status == 'cancelled')
+  local persistent = gated('long-running task', false)
+  assert(not row(persistent), 'Long-running task announced its start')
+  adapter.setup()
+  assert(not row(persistent), 'Reattaching announced a running long-lived task')
+  assert(tasks.stop(persistent))
+  assert(not row(persistent), 'Long-running task announced that it was stopping')
+  done(persistent)
+  assert(row(persistent).status == 'cancelled')
   local detached, detached_gate = gated('detached task')
   adapter.dispose()
   assert(core.active(tasks.get(detached)), 'Detaching presentation stopped its job')
@@ -96,7 +110,9 @@ local ok, err = xpcall(function()
   done(silent)
   assert(#notices.tasks() == count, 'Disposed subscription survived reinitialization')
   adapter.setup()
-  local spawn = assert(tasks.run({ name = 'spawn failure', cmd = { root .. '/missing' } }, { open = false }))
+  local spawn = assert(
+    tasks.run({ name = 'spawn failure', cmd = { root .. '/missing' }, notify_running = false }, { open = false })
+  )
   assert(row(spawn).status == 'error')
   notices.teardown()
 end, debug.traceback)
