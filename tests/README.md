@@ -63,6 +63,10 @@ The canonical runner copies live in `plugin-tools.nvim/tests/`. Maintainers can
 run `python3 scripts/sync-test-runner.py --check` there to detect drift, or use
 `--write` to refresh sibling copies without changing their case manifests.
 
+The `notifications` case also exercises notification-tools.nvim on Neovim
+0.12+ when notification-tools.nvim and base-tools.nvim are sibling checkouts.
+Use `TASK_TOOLS_NOTIFICATION_ROOT` and `BASE_TOOLS_PATH` for other locations.
+
 ## Terminal OSC checks
 
 `terminals` checks standalone shell slots, PTY reuse, process cleanup and

@@ -30,7 +30,7 @@ local function gated(name, notify_running)
   end)
   return id, gate
 end
-local skipped = false
+local skip_reason
 local ok, err = xpcall(function()
   tasks.setup({ open = false })
   assert(core.normalize({ cmd = { 'typst', 'watch', 'main.typ' } }).notify_running == false)
@@ -43,9 +43,20 @@ local ok, err = xpcall(function()
   done(cold)
   assert(not package.loaded['notification-tools'], 'Optional provider was loaded implicitly')
   adapter.dispose()
+  if vim.fn.has('nvim-0.12') == 0 then
+    skip_reason = 'notification-tools.nvim requires Neovim 0.12+'
+    return
+  end
   local notification_root = vim.env.TASK_TOOLS_NOTIFICATION_ROOT or vim.fn.getcwd() .. '/../notification-tools.nvim'
   if vim.fn.filereadable(notification_root .. '/lua/notification-tools/init.lua') == 0 then
-    skipped = true
+    skip_reason = 'notification-tools.nvim missing (set TASK_TOOLS_NOTIFICATION_ROOT)'
+    return
+  end
+  local base_tools_root = vim.env.BASE_TOOLS_PATH or notification_root .. '/../base-tools.nvim'
+  if vim.fn.filereadable(base_tools_root .. '/lua/base_tools/lifecycle.lua') == 1 then
+    vim.opt.rtp:append(base_tools_root)
+  elseif #vim.api.nvim_get_runtime_file('lua/base_tools/lifecycle.lua', false) == 0 then
+    skip_reason = 'base-tools.nvim missing (set BASE_TOOLS_PATH)'
     return
   end
   vim.opt.rtp:append(notification_root)
@@ -120,8 +131,8 @@ adapter.dispose()
 tasks.dispose()
 vim.fn.delete(root, 'rf')
 assert(ok, err)
-if skipped then
-  print('Task notifications: cold optional loading passed; SKIP real provider (set TASK_TOOLS_NOTIFICATION_ROOT)')
+if skip_reason then
+  print('Task notifications: cold optional loading passed; SKIP real provider: ' .. skip_reason)
   return
 end
 print(

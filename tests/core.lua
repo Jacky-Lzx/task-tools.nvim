@@ -24,7 +24,7 @@ local function run(spec)
   return id
 end
 local ok, err = xpcall(function()
-  config.setup({ output = { max_lines = 20, max_line_bytes = 128, flush_ms = 5 } })
+  config.setup({ output = { flush_ms = 5 } })
   local id =
     run({ cmd = { 'sh', '-c', 'printf abc; sleep .05; printf "def\n"; printf "err\n" >&2; printf final' }, cwd = root })
   check(wait(id).status == 'success', 'success status')
@@ -47,16 +47,19 @@ local ok, err = xpcall(function()
   local nul = run({ cmd = { 'sh', '-c', 'printf "a\\0b\\n"' } })
   wait(nul)
   check(core.output(nul)[1] == 'a^@b', 'binary NUL output is displayable')
-  local cwd = run({ cmd = { 'pwd' }, cwd = root .. '/with space' })
+  local expected_cwd = root .. '/with space'
+  local cwd = run({ cmd = { 'pwd' }, cwd = expected_cwd })
   vim.cmd('lcd ' .. vim.fn.fnameescape(vim.fs.dirname(root)))
-  wait(cwd)
-  check(vim.uv.fs_realpath(core.output(cwd)[1]) == vim.uv.fs_realpath(root .. '/with space'), 'captured cwd')
+  local cwd_result = wait(cwd)
+  local output = core.output(cwd)[1]
+  check(cwd_result.status == 'success' and output and vim.uv.fs_realpath(output) == expected_cwd, 'captured cwd')
   local bad, validation = core.run({ cmd = '' })
   check(not bad and validation:find('empty'), 'invalid command')
   check(not core.run({ cmd = { 'echo', 1 } }), 'invalid argv')
   check(not core.run({ cmd = 'echo', cwd = root .. '/missing' }), 'invalid cwd')
   local missing = run({ cmd = { '/definitely-missing-task-tools-command' } })
   check(core.get(missing).status == 'failure', 'missing executable recorded')
+  config.setup({ output = { max_lines = 20, max_line_bytes = 128, flush_ms = 5 } })
   local huge = run({
     cmd = {
       'sh',
