@@ -20,10 +20,17 @@ local function id(args)
   end
   return number
 end
-local function ids()
-  return vim.tbl_map(function(task)
+local function ids(lead)
+  local candidates = vim.tbl_map(function(task)
     return tostring(task.id)
   end, api().list())
+  local ok, commands = pcall(require, 'base_tools.user_command')
+  if ok and commands.match_candidates then
+    return commands.match_candidates(candidates, lead)
+  end
+  return vim.tbl_filter(function(candidate)
+    return vim.startswith(candidate, lead)
+  end, candidates)
 end
 local function create(name, callback, opts)
   require('task_tools.user_command').create(name, callback, opts or {})
