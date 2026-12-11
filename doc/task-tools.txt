@@ -247,6 +247,12 @@ watcher. Environments are inherited/configured in the new editor. Session
 hooks are explicit. Exclude task UI and terminal buffers when saving editor
 sessions.
 
+When workspace-tools.nvim is loaded, task-tools registers an optional session
+provider. Saves write definitions to a workspace-scoped sidecar and hide task
+UI; manual saves reopen the visible task list, output and terminal windows.
+Restoring a workspace loads the sidecar without starting processes. Deleting
+the workspace removes the sidecar.
+
 No compile.nvim/Overseer/Snacks compatibility shims, dependency graphs,
 snippet interpreter semantics or debugger ownership are supplied.
 

@@ -320,6 +320,10 @@ function M.open(opts)
   render_list()
 end
 
+function M.is_open()
+  return list_win ~= nil and vim.api.nvim_win_is_valid(list_win) and vim.api.nvim_win_get_buf(list_win) == list_buf
+end
+
 function M.close()
   if list_win and vim.api.nvim_win_is_valid(list_win) and vim.api.nvim_win_get_buf(list_win) == list_buf then
     close(list_win)

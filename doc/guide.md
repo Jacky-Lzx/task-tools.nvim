@@ -174,7 +174,10 @@ state, output, environment values and stdin. `:TaskLoad` validates the whole fil
 and registers its choices in `:TaskRun`, without starting anything. Environments
 come from the new editor process and current configuration. It does not install
 automatic session hooks. Sessions should exclude task UI/terminal buffers; save
-task definitions explicitly in your session integration.
+task definitions explicitly in your session integration. With workspace-tools.nvim
+loaded, task-tools registers a session provider that writes definitions to a
+workspace sidecar, hides task UI during capture, restores visible task windows
+after manual saves and loads definitions without starting processes on restore.
 
 This plugin does not provide snippet interpreter semantics, debugger ownership,
 dependency graphs, or compatibility shims for compile.nvim/Overseer/Snacks.
